@@ -7,5 +7,6 @@ router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.post("/demo", demoLogin);
 router.get("/me", protect, getMe);
+router.put("/upi", protect, updateUpiId);
 
 module.exports = router;

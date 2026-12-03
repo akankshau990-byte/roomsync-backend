@@ -187,3 +187,20 @@ exports.demoLogin = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Update user's UPI ID
+// @route   PUT /api/auth/upi
+exports.updateUpiId = async (req, res) => {
+  try {
+    const { upiId } = req.body;
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { upiId: upiId ? upiId.trim() : "" },
+      { new: true }
+    ).select("-password");
+
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
