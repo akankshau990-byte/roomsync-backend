@@ -15,6 +15,7 @@ const simplifyDebts = (members = [], expenses = []) => {
     netBalance[id] = 0;
     memberMap[id] = {
       _id: member._id || member,
+      id,
       name: member.name || "Roommate",
       email: member.email || "",
       upiId: member.upiId || "",
@@ -75,9 +76,22 @@ const simplifyDebts = (members = [], expenses = []) => {
     const roundedAmount = Math.round(settleAmount * 100) / 100;
 
     if (roundedAmount > 0) {
+      const payer = debtors[i].user;
+      const receiver = creditors[j].user;
+
+      const upiLink = receiver.upiId
+        ? `upi://pay?pa=${encodeURIComponent(receiver.upiId)}&pn=${encodeURIComponent(receiver.name)}&am=${roundedAmount}&cu=INR&tn=${encodeURIComponent("RoomSync Settlement")}`
+        : "";
+
       settlements.push({
-        from: debtors[i].user,
-        to: creditors[j].user,
+        from: payer,
+        to: receiver,
+        fromId: payer.id,
+        fromName: payer.name,
+        toId: receiver.id,
+        toName: receiver.name,
+        toUpiId: receiver.upiId || "",
+        upiDeepLink: upiLink,
         amount: roundedAmount,
       });
     }
