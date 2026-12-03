@@ -9,25 +9,27 @@ const expenseSchema = new mongoose.Schema(
     },
     title: { type: String, required: true },
     amount: { type: Number, required: true },
-    category: {
-      type: String,
-      enum: ["Groceries", "Rent", "Utilities", "Cook/Maid", "Settlement", "Other"],
-      default: "Groceries",
-    },
+    category: { type: String, default: "Groceries" },
     paidBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
+    splitBetween: [
+      {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        share: { type: Number },
+      },
+    ],
     splitAmong: [
       {
         user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-        share: { type: Number, required: true },
+        share: { type: Number },
       },
     ],
     date: { type: Date, default: Date.now },
   },
-  { timestamps: true }
+  { timestamps: true, strict: false }
 );
 
 module.exports = mongoose.model("Expense", expenseSchema);
