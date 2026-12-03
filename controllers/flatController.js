@@ -29,7 +29,10 @@ exports.createFlat = async (req, res) => {
 
     await User.findByIdAndUpdate(req.user._id, { flatId: flat._id });
 
-    const populatedFlat = await Flat.findById(flat._id).populate("members", "name email upiId");
+    const populatedFlat = await Flat.findById(flat._id).populate(
+      "members",
+      "name email upiId"
+    );
     res.status(201).json(populatedFlat);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -41,40 +44,69 @@ exports.createFlat = async (req, res) => {
 exports.joinFlat = async (req, res) => {
   try {
     const { inviteCode } = req.body;
-
     if (!inviteCode) {
       return res.status(400).json({ message: "Invite code is required" });
     }
 
-    const flat = await Flat.findOne({ inviteCode: inviteCode.trim().toUpperCase() });
+    const flat = await Flat.findOne({
+      inviteCode: inviteCode.trim().toUpperCase(),
+    });
+
     if (!flat) {
-      return res.status(404).json({ message: "Invalid invite code. Please check again." });
+      return res.status(404).json({ message: "Invalid invite code" });
     }
 
-    if (!flat.members.includes(req.user._id)) {
+    // Add user to flat.members if not already present
+    const isAlreadyMember = flat.members.some(
+      (id) => id.toString() === req.user._id.toString()
+    );
+    if (!isAlreadyMember) {
       flat.members.push(req.user._id);
       await flat.save();
     }
 
+    // Update user's flatId
     await User.findByIdAndUpdate(req.user._id, { flatId: flat._id });
 
-    const populatedFlat = await Flat.findById(flat._id).populate("members", "name email upiId");
+    const populatedFlat = await Flat.findById(flat._id).populate(
+      "members",
+      "name email upiId"
+    );
+
     res.json(populatedFlat);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc    Get current user's flat details & members
+// @desc    Get current user's flat details & sync membership
 // @route   GET /api/flats/my-flat
 exports.getMyFlat = async (req, res) => {
   try {
     if (!req.user.flatId) {
-      return res.status(404).json({ message: "You have not joined any flat yet" });
+      return res.status(404).json({ message: "No flat joined yet" });
     }
 
-    const flat = await Flat.findById(req.user.flatId).populate("members", "name email upiId");
-    res.json(flat);
+    const flat = await Flat.findById(req.user.flatId);
+    if (!flat) {
+      return res.status(404).json({ message: "Flat not found" });
+    }
+
+    // Ensure current user is inside flat.members
+    const isMember = flat.members.some(
+      (id) => id.toString() === req.user._id.toString()
+    );
+    if (!isMember) {
+      flat.members.push(req.user._id);
+      await flat.save();
+    }
+
+    const populatedFlat = await Flat.findById(flat._id).populate(
+      "members",
+      "name email upiId"
+    );
+
+    res.json(populatedFlat);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
